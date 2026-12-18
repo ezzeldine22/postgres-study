@@ -1,6 +1,6 @@
 # PostgreSQL & PL/pgSQL — From Zero to Hero (Production Edition)
 
-A complete PostgreSQL study guide for backend engineers coming from SQL Server / .NET, covering both development and production operations on Linux.
+A complete, hands-on PostgreSQL course from your first query to running it in production: SQL and PL/pgSQL, performance tuning, internals, replication, backup, security and monitoring, with runnable examples and exercises at every level.
 
 | File | What it is |
 |---|---|
