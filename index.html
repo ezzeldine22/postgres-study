@@ -104,6 +104,28 @@ main{flex:1 1 auto;min-width:0}
 .lane{position:relative;height:28px;background:var(--panel);border-radius:7px;overflow:hidden;margin-top:8px}
 .lane .job{position:absolute;left:0;top:4px;padding:1px 10px;border-radius:5px;font:600 12px var(--mono);color:#06110a;animation:lane 3.2s linear infinite;will-change:transform}
 .lane .who{position:absolute;right:10px;top:4px;font:12px var(--mono);color:var(--muted)}
+.wal-row{display:flex;align-items:center;gap:12px;margin-top:4px}
+.wnode{flex:0 0 auto;min-width:120px;background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:8px 10px;font:11px var(--mono);color:var(--muted);display:flex;flex-direction:column;gap:2px;position:relative}
+.wnode b{color:var(--text);font-size:13px}
+.wnode code{color:var(--acc);font-size:12px}
+.wnode .rp{position:absolute;left:10px;bottom:-18px;font-style:normal;color:var(--acc);opacity:0;animation:rp 9.6s linear infinite}
+.wal-track{position:relative;flex:1;height:44px;min-width:0}
+.wal-wire{position:absolute;left:0;right:0;top:50%;border-top:2px dashed var(--line2)}
+.wal-track .rec{position:absolute;top:50%;left:0;transform:translateY(-50%);padding:1px 8px;border-radius:5px;font:600 11px var(--mono);color:#06110a;animation:walrec 3.2s linear infinite;will-change:left}
+.wal-track .rec.ck{background:var(--warn);animation:walck 9.6s linear 8.64s infinite;opacity:0}
+.wal-cap{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);font:10px var(--mono);color:var(--faint);white-space:nowrap}
+.ck-row{display:flex;align-items:center;gap:10px;margin-top:22px;font:11px var(--mono);color:var(--muted);position:relative}
+.ck-meter{flex:0 0 140px;height:8px;background:var(--panel);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.ck-meter i{display:block;height:100%;width:0;background:var(--warn);animation:ckfill 9.6s linear infinite}
+.ck-flash{color:var(--warn);opacity:0;animation:ckflash 9.6s linear infinite;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ck-lag{margin-left:auto;white-space:nowrap}
+.ck-lag b{color:var(--text)}
+@keyframes walrec{from{left:0}to{left:calc(100% - 64px)}}
+@keyframes walck{0%{left:0;opacity:1}33%{left:calc(100% - 96px);opacity:1}34%,100%{opacity:0}}
+@keyframes ckfill{0%{width:0}88%{width:100%}92%,100%{width:0}}
+@keyframes ckflash{0%,87%{opacity:0}89%,99%{opacity:1}100%{opacity:0}}
+@keyframes rp{0%,22%{opacity:0}24%,36%{opacity:1}40%,100%{opacity:0}}
+@media (max-width:640px){.wnode{min-width:96px}.ck-meter{flex-basis:70px}.wal-cap{display:none}}
 
 /* ---------- levels ---------- */
 .level{padding-top:40px;margin-top:30px;border-top:1px solid var(--line)}
@@ -310,12 +332,42 @@ tr:hover td{background:var(--panel)}
           <div class="stat"><b data-count="238">238</b><span>code examples</span></div>
           <div class="stat"><b data-count="12">12</b><span>exercise sets</span></div>
         </div>
-        <div class="lanes" aria-hidden="true">
-          <div class="lh"><span>live · 3 workers draining app.jobs with FOR UPDATE SKIP LOCKED</span><span class="live">● running</span></div>
-          <div class="lane"><span class="job" style="background:#4ade80">job #101</span><span class="who">worker-1</span></div>
-          <div class="lane"><span class="job" style="background:#60a5fa;animation-duration:2.6s;animation-delay:.8s">job #102</span><span class="who">worker-2</span></div>
-          <div class="lane"><span class="job" style="background:#f5a524;animation-duration:3.8s;animation-delay:1.4s">job #103</span><span class="who">worker-3</span></div>
+        <div class="lanes wal" aria-hidden="true">
+          <div class="lh"><span>live · WAL streaming primary → replica, with checkpoints</span><span class="live">● streaming</span></div>
+          <div class="wal-row">
+            <div class="wnode"><b>primary</b><span>current_wal_lsn</span><code id="walLsn">0/3A000000</code></div>
+            <div class="wal-track">
+              <span class="wal-wire"></span>
+              <span class="rec" style="background:#4ade80">INSERT</span>
+              <span class="rec" style="background:#60a5fa;animation-delay:1.07s">UPDATE</span>
+              <span class="rec" style="background:#c4b5fd;animation-delay:2.13s">COMMIT</span>
+              <span class="rec ck">CHECKPOINT</span>
+              <span class="wal-cap">walsender → walreceiver</span>
+            </div>
+            <div class="wnode"><b>replica</b><span>replay_lsn</span><code id="replayLsn">0/3A000000</code><em class="rp">restartpoint ✓</em></div>
+          </div>
+          <div class="ck-row">
+            <span class="ck-lbl">dirty buffers</span>
+            <div class="ck-meter"><i></i></div>
+            <span class="ck-flash">CHECKPOINT · flushed to data files, redo point advanced</span>
+            <span class="ck-lag">lag <b id="walLag">0 B</b></span>
+          </div>
         </div>
+        <script>
+        (function(){
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          var lsn = 0x3A000000, prev = lsn, hi = 0;
+          var a = document.getElementById('walLsn'), b = document.getElementById('replayLsn'), l = document.getElementById('walLag');
+          function fmt(v){ return hi.toString(16).toUpperCase() + '/' + v.toString(16).toUpperCase().padStart(8,'0'); }
+          setInterval(function(){
+            var step = 0x2000 + Math.floor(Math.random()*0x6000);
+            prev = lsn; lsn += step;
+            if (lsn > 0xFFFFFFFF){ lsn -= 0x100000000; prev = lsn; hi++; }
+            a.textContent = fmt(lsn); b.textContent = fmt(prev);
+            l.textContent = (lsn - prev).toLocaleString() + ' B';
+          }, 400);
+        })();
+        </script>
       </section>
 
 <section class="level" id="sec-how-to-use-this-guide" data-level="how-to-use-this-guide"><header class="level-head reveal"><div class="level-num" aria-hidden="true">··</div><div class="level-meta"><div class="crumb">~/how-to-use-this-guide</div><h2 id="how-to-use-this-guide">How to Use This Guide</h2><div class="chips"><span class="chip">0 sections</span><span class="chip">0 code blocks</span><span class="chip chip-prog" data-level="how-to-use-this-guide">0% done</span></div></div></header><div class="level-body">
