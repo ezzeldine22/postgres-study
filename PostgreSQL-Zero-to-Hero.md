@@ -6,9 +6,6 @@ target: PostgreSQL 16 / 17 (PG 18 notes where relevant)
 
 # PostgreSQL & PL/pgSQL — From Zero to Hero (Production Edition)
 
-> [!info] Who this is for
-> A backend engineer coming from **C# / ASP.NET Core / EF Core / SQL Server**, now running Linux (RHEL/Rocky) in production as an SRE. The guide covers both sides: **writing** correct, fast SQL and PL/pgSQL, and **operating** PostgreSQL safely at scale.
-
 ## How to Use This Guide
 
 - **Order.** Levels build on each other. Level 1 creates the running example schema (`elearning` database, `app` schema) that every later level uses, so run that script once and keep the database around.
